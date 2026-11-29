@@ -5,3 +5,4 @@ fastapi
 sqlalchemy.orm
 pydantic_settings
 psycopg2
+pytest
