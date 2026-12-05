@@ -14,7 +14,13 @@ from typing import Literal
 #TaskPriority = Literal["low", "medium", "high"]
 
 app = FastAPI(title="fastAPI attempt")
-
+def get_db() -> Generator[Session, None, None]:
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+        
 @app.get('/')
 def hello():
     return {"message" : "primvet"}
