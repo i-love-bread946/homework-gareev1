@@ -3,8 +3,6 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from fastapi.testclient import TestClient
-
 from app import models, schemas
 from app.database import get_db
 
@@ -42,7 +40,7 @@ def get_project(
     project = db.get(models.Project, project_id)
     return project
 
-@app.post('/projects/', response_model = schemas.ProjectRead)
+@app.post('/projects/', response_model = schemas.ProjectRead, status_code=status.HTTP_201_CREATED)
 def create_project(
     payload: schemas.ProjectCreate,
     db: Session = Depends(get_db)
@@ -88,7 +86,7 @@ def get_task(
     task = db.get(models.Task, task_id)
     return task
 
-@app.post('/tasks/', response_model = schemas.TaskRead)
+@app.post('/tasks/', response_model = schemas.TaskRead, status_code=status.HTTP_201_CREATED)
 def create_task(
     payload: schemas.TaskCreate,
     db: Session = Depends(get_db)
@@ -134,7 +132,7 @@ def get_user(
     user = db.get(models.User, user_id)
     return user
 
-@app.post('/users/', response_model = schemas.UserRead)
+@app.post('/users/', response_model = schemas.UserRead, status_code=status.HTTP_201_CREATED)
 def create_user(
     payload: schemas.UserCreate,
     db: Session = Depends(get_db)
@@ -180,7 +178,7 @@ def get_label(
     label = db.get(models.Label, label_id)
     return label
 
-@app.post('/labels/', response_model = schemas.LabelRead)
+@app.post('/labels/', response_model = schemas.LabelRead, status_code=status.HTTP_201_CREATED)
 def create_label(
     payload: schemas.LabelCreate,
     db: Session = Depends(get_db)
@@ -226,7 +224,7 @@ def get_comment(
     comment = db.get(models.Comment, comment_id)
     return comment
 
-@app.post('/comments/', response_model = schemas.CommentRead)
+@app.post('/comments/', response_model = schemas.CommentRead, status_code=status.HTTP_201_CREATED)
 def create_comment(
     payload: schemas.CommentCreate,
     db: Session = Depends(get_db)
@@ -261,10 +259,124 @@ def delete_comment(
 
 client = TestClient(app)
 
-def test_read_main():
-    response = client.get("/")
-    assert response.status_code == 200
-    assert response.json() == {"message" : "primvet"}
+import unittest
+from fastapi.testclient import TestClient
+
+# testing ig; no "textbook" material 
+# so i looked up existing solutions on stackoverflow (and others) but it might be bad or really wrong
+class tests():
+    def setUp(self) -> None:
+        self.client = TestClient(app)
+
+     def test_home_page(self):
+        response = self.client.get("/")
+        assert response.status_code == 200
+
+    # from sqlmodel dot tiangolo dot com guides about testing applications with fastapi and sqlmodel
+    def get_session_override():  
+        return session  
+        
+    def test_projects(self):
+        app.dependency_overrides[get_session] = get_session_override  
+
+        response = self.client.get("/projects/")
+        assert response.status_code == 200
+
+        response = client.post(
+            "/projects/", json={"name": "Project1", "description": "test project1"}
+        )
+        app.dependency_overrides.clear()  
+        data = response.json()
+
+        assert response.status_code == 201
+        assert data["name"] == "Project1"
+        assert data["description"] == "test project1"
+        assert data["id"] is not None
+        assert data["created_at"] is not None
+
+    def test_tasks(self):
+        app.dependency_overrides[get_session] = get_session_override  
+
+        response = self.client.get("/tasks/")
+        assert response.status_code == 200
+
+        response = client.post(
+            "/tasks/", json={"title": "Task1", "description": "test task1", /
+            "status":"test", "priority":"test1", "project_id":"1", "asignee_id":"1", "label_id":"1"}
+        )
+        app.dependency_overrides.clear()  
+        data = response.json()
+
+        assert response.status_code == 201
+        assert data["title"] == "Test1"
+        assert data["description"] == "test task1"
+        assert data["status"] == "test"
+        assert data["priority"] == "test1"
+        assert data["id"] is not None
+        assert data["project_id"] is not None
+        assert data["asignee_id"] is not None
+        assert data["label_id"] is not None
+        assert data["created_at"] is not None
+        assert data["updated_at"] is not None
+
+    def test_users(self):
+        app.dependency_overrides[get_session] = get_session_override  
+
+        response = self.client.get("/users/")
+        assert response.status_code == 200
+
+        response = client.post(
+            "/users/", json={"display_name": "User1", "email": "mail@", "role":"student"}
+        )
+        app.dependency_overrides.clear()  
+        data = response.json()
+
+        assert response.status_code == 201
+        assert data["display_name"] == "User1"
+        assert data["email"] == "mail@"
+        assert data["role"] == "student"
+        assert data["id"] is not None
+        assert data["created_at"] is not None
+
+    def test_labels(self):
+        app.dependency_overrides[get_session] = get_session_override  
+
+        response = self.client.get("/labels/")
+        assert response.status_code == 200
+
+        response = client.post(
+            "/labels/", json={"name": "Blue", "color": "#000000"}
+        )
+        app.dependency_overrides.clear()  
+        data = response.json()
+
+        assert response.status_code == 201
+        assert data["name"] == "Blue"
+        assert data["color"] == "#000000"
+        assert data["id"] is not None
+        assert data["created_at"] is not None
+
+    def test_comments(self):
+        app.dependency_overrides[get_session] = get_session_override  
+
+        response = self.client.get("/comments/")
+        assert response.status_code == 200
+
+        response = client.post(
+            "/comments/", json={"name": "Comment1", "description": "lets see if it works", /
+            "task_id": "1", "author_id":"1"}
+        )
+        app.dependency_overrides.clear()  
+        data = response.json()
+
+        assert response.status_code == 201
+        assert data["name"] == "Comment1"
+        assert data["description"] == "lets see if it works"
+        assert data["id"] is not None
+        assert data["created_at"] is not None
+        assert data["author_id"] is not None
+        assert data["task_id"] is not None
+
 
 if __name__ == '__main__':
     uvicorn.run('main:app', host="0.0.0.0")
